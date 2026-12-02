@@ -53,7 +53,7 @@ var PL=[['KIP-K 2026','2026-10-01','2026-11-30',120,1],['KIP-K 2025','2025-10-01
 //   vf = filter status di Verifikasi, vi = nomor pendaftar yang sedang diperiksa (-1 = tidak ada)
 //   FK = NIM/email akun yang sedang direset kata sandinya
 //   ACC = akun hasil registrasi: [NIM atau email untuk login, kata sandi, nama lengkap, NIM, program studi]
-var ei=-1,uq='',ur='Semua role',dq='',vf='Semua status',vi=-1,FK='',ACC=[];
+var ei=-1,uq='',ur='Admin',dq='',vf='Semua status',vi=-1,FK='',ACC=[];
 // F = isi form pendaftaran mahasiswa: n nama, nim, pr program studi, sm semester, hp no. HP, al alamat,
 // ipk, pg penghasilan, tg tanggungan, dy daya listrik, fl = nama berkas yang sudah dipilih per jenis (ktp, slip, lis, trn).
 var F={n:'Salwa Wahidin',nim:'07352411149',pr:'Informatika',sm:'5',hp:'',al:'',ipk:'3.45',pg:'Rp1.000.000 – Rp2.000.000',tg:'4',dy:'900 VA',fl:{}};
@@ -86,8 +86,15 @@ function doRm(k,i){({user:UL,periode:PL,latih:DL})[k].splice(i,1);perLewat=!PL.s
 /* ---------- Admin: pengguna ---------- */
 // V.adm_user: Kelola pengguna versi berfungsi, dengan pencarian (uq) dan filter role (ur).
 // L = pasangan [pengguna, nomor asli di UL] yang lolos filter; nomor asli disimpan supaya Ubah dan Hapus mengenai baris yang benar.
-V.adm_user=function(){const L=UL.map((u,i)=>[u,i]).filter(([u])=>(ur=='Semua role'||u[2]==ur)&&(u[0]+u[1]).toLowerCase().includes(uq.toLowerCase()));
-  return head('Kelola pengguna','Kelola Pengguna')+`<div class="bar"><div style="display:flex;gap:8px;flex-wrap:wrap"><input style="max-width:220px" placeholder="🔍 Cari nama atau email" value="${esc(uq)}" onchange="uq=this.value;go('user')"><select style="width:auto" onchange="ur=this.value;go('user')">${['Semua role','Admin','Petugas Seleksi','Mahasiswa'].map(x=>`<option${x==ur?' selected':''}>${x}</option>`).join('')}</select></div><button class="p" onclick="openU()">+ Tambah pengguna</button></div><div class="card">`+(L.length?tbl(['No','Nama','Email','Role','Status','Aksi'],L.map(([u,i],n)=>tr([n+1,esc(u[0]),esc(u[1]),u[2],bd(u[3]?'ok':'wait',u[3]?'Aktif':'Nonaktif'),ab('user',i)]))):'<p>Tidak ada data yang cocok.</p>')+'<p style="text-align:center;margin:12px 0 0">‹ 1 2 3 ›</p></div>'};
+V.adm_user=function(){
+  // Tiga tab terpisah: Admin, Petugas Seleksi, Mahasiswa. Satu tab hanya menampilkan satu jenis pengguna.
+  const R=['Admin','Petugas Seleksi','Mahasiswa'];if(R.indexOf(ur)<0)ur='Admin';
+  const C=r=>UL.filter(u=>u[2]==r).length, mhs=ur=='Mahasiswa';
+  const L=UL.map((u,i)=>[u,i]).filter(([u])=>u[2]==ur&&(u[0]+u[1]).toLowerCase().includes(uq.toLowerCase()));
+  const tabs='<div class="tabs" role="tablist">'+R.map(r=>`<button role="tab" class="${r==ur?'on':''}" aria-selected="${r==ur}" onclick="ur='${r}';uq='';go('user')">${r} (${C(r)})</button>`).join('')+'</div>';
+  return head('Kelola pengguna','Kelola Pengguna')+tabs+`<div class="bar"><input style="max-width:240px" placeholder="🔍 Cari nama atau ${mhs?'NIM':'email'}" value="${esc(uq)}" onchange="uq=this.value;go('user')">${mhs?'<span class="mut" style="font-size:13px">Mahasiswa mendaftar sendiri lewat halaman Daftar.</span>':'<button class="p" onclick="openU()">+ Tambah '+ur+'</button>'}</div><div class="card">`+(L.length?tbl(['No','Nama',mhs?'NIM':'Email','Status','Aksi'],L.map(([u,i],n)=>tr([n+1,esc(u[0]),esc(u[1]),bd(u[3]?'ok':'wait',u[3]?'Aktif':'Nonaktif'),ab('user',i)]))):'<p>Belum ada data '+ur+(uq?' yang cocok dengan pencarian.':'.')+'</p>')+'<p style="text-align:center;margin:12px 0 0">‹ 1 2 3 ›</p></div>'};
+// openU dibungkus: saat form Tambah pengguna dibuka, pilihan Role langsung memakai tab yang sedang aktif.
+if(typeof openU=='function'){var openU0=openU;openU=function(){openU0();var s=$('ur');if(s&&[].some.call(s.options,function(o){return o.text==ur}))s.value=ur}}
 // V.adm_user_f: form Ubah pengguna. Kolom diisi dari UL[ei]; password boleh dikosongkan (berarti tidak diganti).
 V.adm_user_f=function(){const u=UL[ei];
   return head('Ubah pengguna','Kelola Pengguna › Ubah')+'<div class="card">'+fi('eu1','Nama lengkap',u[0])+fi('eu2','Email / NIM',u[1])+'<label>Role</label>'+sl('eu3',['Admin','Petugas Seleksi','Mahasiswa'],u[2])+'<label>Status akun</label>'+sl('eu4',['Aktif','Nonaktif'],u[3]?'Aktif':'Nonaktif')+fi('eu5','Password baru (kosongkan jika tidak diganti, min. 8 karakter)','','password')+FE+fb('user','saveEU()')+'</div>'};
